@@ -112,7 +112,6 @@ json toolList() {
 }
 
 json callGetSessionId() {
-    std::uniform_int_distribution<std::size_t> pick(0, kQuotes.size() - 1);
     return {
         {"content", json::array({textContent(Sessions::get_session_id())})},
         {"isError", false},
@@ -120,6 +119,7 @@ json callGetSessionId() {
 }
 
 json callRandomQuote() {
+    std::uniform_int_distribution<std::size_t> pick(0, kQuotes.size() - 1);
     return {
         {"content", json::array({textContent(kQuotes[pick(rng())])})},
         {"isError", false},
