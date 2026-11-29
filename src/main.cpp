@@ -1,9 +1,14 @@
+#include <cstddef>
+#include <cstdlib>
 #include <iostream>
 #include <random>
 #include <string>
 #include <vector>
 
 #include <nlohmann/json.hpp>
+
+#include "args.hpp"
+#include "sessions.hpp"
 
 using json = nlohmann::json;
 
@@ -95,7 +100,31 @@ json toolList() {
                 {"required", json::array()},
             }},
         },
+        {
+            {"name", "get_session_id"},
+            {"description", "Returns a string that can be used in other tool calls to avoid receiving duplicate quotes."},
+            {"inputSchema", {
+                {"type", "object"},
+                {"properties", json::object()},
+                {"required", json::array()},
+            }},
+        },
     });
+}
+
+json callGetSessionId() {
+    auto session_id_res = Sessions::get_session_id();
+    if (std::get<0>(session_id_res) != 0) {
+        std::cerr << std::get<1>(session_id_res) << '\n';
+        return {
+            {"content", json::array({textContent(std::get<1>(session_id_res))}) },
+            {"isError", true},
+        };
+    }
+    return {
+        {"content", json::array({textContent(std::get<1>(session_id_res))})},
+        {"isError", false},
+    };
 }
 
 json callRandomQuote() {
@@ -103,17 +132,6 @@ json callRandomQuote() {
     return {
         {"content", json::array({textContent(kQuotes[pick(rng())])})},
         {"isError", false},
-    };
-}
-
-json handleToolsCall(const json& params) {
-    const std::string name = stringField(params, "name");
-    if (name == "random_quote") {
-        return callRandomQuote();
-    }
-    return {
-        {"content", json::array({textContent("Unknown tool: " + name)})},
-        {"isError", true},
     };
 }
 
@@ -137,7 +155,14 @@ void handleMessage(const json& message) {
         }
     } else if (method == "tools/call") {
         if (isRequest) {
-            sendResult(message["id"], handleToolsCall(params));
+            const std::string name = stringField(params, "name");
+            if (name == "random_quote") {
+                sendResult(message["id"], callRandomQuote());
+            } else if (name == "get_session_id") {
+                sendResult(message["id"], callGetSessionId());
+            } else {
+                sendError(message["id"], -32602, "Unknown tool: " + name);
+            };
         }
     } else if (isRequest) {
         sendError(message["id"], -32601, "Method not found: " + method);
@@ -146,7 +171,20 @@ void handleMessage(const json& message) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
+    auto args_result = Args::parse(argc, argv);
+    if (std::get<0>(args_result) != 0) {
+        for (std::string err_msg : std::get<1>(args_result)) {
+            std::cerr << err_msg << '\n';
+        }
+        return std::get<0>(args_result);
+    }
+    if (Args::show_usage) {
+        std::cerr << Args::usage << '\n';
+        return 0;
+    }
+    Sessions::init(Args::session_ids_file);
+
     std::string line;
     while (std::getline(std::cin, line)) {
         if (line.empty()) {
