@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include <random>
 #include <string>
@@ -119,7 +120,6 @@ json callGetSessionId() {
 }
 
 json callRandomQuote() {
-    std::uniform_int_distribution<std::size_t> pick(0, kQuotes.size() - 1);
     return {
         {"content", json::array({textContent(kQuotes[pick(rng())])})},
         {"isError", false},
@@ -170,7 +170,17 @@ void handleMessage(const json& message) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
-    Args::parse(argc, argv);
+    auto args_result = Args::parse(argc, argv);
+    if (std::get<0>(args_result) < 0) {
+        for (std::string err_msg : std::get<1>(args_result)) {
+            std::cerr << err_msg << '\n';
+        }
+        return std::get<0>(args_result);
+    }
+    if (Args::show_usage) {
+        std::cerr << Args::usage << '\n';
+        return 0;
+    }
     Sessions::init(Args::session_ids_file);
 
     std::string line;
