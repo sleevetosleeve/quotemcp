@@ -117,7 +117,7 @@ json callGetSessionId() {
     if (std::get<0>(session_id_res) != 0) {
         std::cerr << std::get<1>(session_id_res) << '\n';
         return {
-            {"content", {{"type", "text"}, { "text", std::get<1>(session_id_res) }} },
+            {"content", json::array({textContent(std::get<1>(session_id_res))}) },
             {"isError", true},
         };
     }
@@ -132,20 +132,6 @@ json callRandomQuote() {
     return {
         {"content", json::array({textContent(kQuotes[pick(rng())])})},
         {"isError", false},
-    };
-}
-
-json handleToolsCall(const json& params) {
-    const std::string name = stringField(params, "name");
-    if (name == "random_quote") {
-        return callRandomQuote();
-    }
-    if (name == "get_session_id") {
-        return callGetSessionId();
-    }
-    return {
-        {"content", json::array({textContent("Unknown tool: " + name)})},
-        {"isError", true},
     };
 }
 
@@ -169,7 +155,14 @@ void handleMessage(const json& message) {
         }
     } else if (method == "tools/call") {
         if (isRequest) {
-            sendResult(message["id"], handleToolsCall(params));
+            const std::string name = stringField(params, "name");
+            if (name == "random_quote") {
+                sendResult(message["id"], callRandomQuote());
+            } else if (name == "get_session_id") {
+                sendResult(message["id"], callGetSessionId());
+            } else {
+                sendError(message["id"], -32602, "Unknown tool: " + name);
+            };
         }
     } else if (isRequest) {
         sendError(message["id"], -32601, "Method not found: " + method);
