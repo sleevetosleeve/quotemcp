@@ -20,7 +20,7 @@ std::tuple<int, std::list<std::string>> Args::parse(int argc, char* argv[]) {
             if (argc <= i + 1) {
                 errors.push_back("Error: Missing session ids file path argument");
                 if (status == 0) {
-                    status = -1;
+                    status = 1;
                 }
             } else {
                 session_ids_file = argv[++i];
@@ -30,7 +30,7 @@ std::tuple<int, std::list<std::string>> Args::parse(int argc, char* argv[]) {
         } else {
             errors.push_back("Error: Unknown option \"" + arg + "\"");
             if (status == 0) {
-                status = -2;
+                status = 2;
             }
         }
     }

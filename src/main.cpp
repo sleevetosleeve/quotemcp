@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <random>
@@ -112,8 +113,16 @@ json toolList() {
 }
 
 json callGetSessionId() {
+    auto session_id_res = Sessions::get_session_id();
+    if (std::get<0>(session_id_res) != 0) {
+        std::cerr << std::get<1>(session_id_res) << '\n';
+        return {
+            {"content", {{"type", "text"}, { "text", std::get<1>(session_id_res) }} },
+            {"isError", true},
+        };
+    }
     return {
-        {"content", json::array({textContent(Sessions::get_session_id())})},
+        {"content", json::array({textContent(std::get<1>(session_id_res))})},
         {"isError", false},
     };
 }
@@ -171,7 +180,7 @@ void handleMessage(const json& message) {
 
 int main(int argc, char* argv[]) {
     auto args_result = Args::parse(argc, argv);
-    if (std::get<0>(args_result) < 0) {
+    if (std::get<0>(args_result) != 0) {
         for (std::string err_msg : std::get<1>(args_result)) {
             std::cerr << err_msg << '\n';
         }

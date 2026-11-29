@@ -1,6 +1,7 @@
 #include "sessions.hpp"
 #include <fstream>
 #include <string>
+#include <tuple>
 
 std::string Sessions::session_ids_path;
 std::unordered_set<std::string> Sessions::sessions;
@@ -23,7 +24,7 @@ void Sessions::init(std::string p_session_ids_path) {
     }
 }
 
-std::string Sessions::get_session_id() {
+std::tuple<int, std::string> Sessions::get_session_id() {
         // Define the list of possible characters
     const std::string CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -41,8 +42,11 @@ std::string Sessions::get_session_id() {
         }
     } while (sessions.find(id) != sessions.end());
     std::ofstream sessions_file(session_ids_path, std::ios_base::app | std::ios_base::out);
-
-    sessions_file << id << "\n";    
-    sessions.insert(id);   
-    return id;
+    if (sessions_file.is_open()) {
+        sessions_file << id << "\n";    
+        sessions.insert(id);   
+        return std::make_tuple(0, id);
+    } else {
+        return std::make_tuple(3, "Error: could not persist id");
+    }
 }

@@ -1,6 +1,7 @@
 #include <unordered_set>
 #include <string>
 #include <random>
+#include <tuple>
 
 class Sessions {
 private:
@@ -10,5 +11,5 @@ private:
     static std::mt19937 generator;
 public:
     static void init(std::string p_session_ids_path);
-    static std::string get_session_id();
+    static std::tuple<int, std::string> get_session_id();
 };
